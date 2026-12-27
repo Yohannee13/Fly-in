@@ -3,8 +3,7 @@ name = "fly-in"
 version = "0.1.0"
 description = "Efficient drone routing system minimizing most turns."
 dependencies = [
-    "pygamece"
-    "pydantic>=2.5"
+    "pygamece",
 ]
 requires-python = ">=3.10"
 
