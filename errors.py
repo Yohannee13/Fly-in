@@ -19,3 +19,11 @@ class ParseError(FlyInError):
         self.line = line
         where = "" if line is None else f"line {line}: "
         super().__init__(where + cause)
+
+
+class SimulationError(FlyInError):
+    """Drone plans that the engine cannot execute within the rules."""
+
+
+class ValidationError(FlyInError):
+    """An output that breaks a rule of the simulation."""
