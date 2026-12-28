@@ -42,3 +42,27 @@ class MapParser:
         if value <= 0:
             raise self._error(f"{label} must be a positive, got '{text}'")
         return value
+
+    def _metadata(self, text: str, allowed: tuple[str, ...]) -> dict[str, str]:
+        """Read an optional [key=value ...] block."""
+        if not text:
+            return {}
+        inner = text[1:-1]
+        if (
+            not text.startswith("[")
+            or not text.endswith("]")
+            or "[" in inner
+            or "]" in inner
+        ):
+            raise self._error(f"invalid metadata block '{text}'")
+        data: dict[str, str] = {}
+        for token in inner.split():
+            key, _, value = token.partition("=")
+            if not key or not value or "=" in value:
+                raise self._error(f"expected <key>=<value>, got: '{token}'")
+            if key not in allowed:
+                raise self._error(f"unknown metadata key: '{key}'")
+            if key in data:
+                raise self._error(f"duplicated metadata key: '{key}'")
+            data[key] = value
+        return data
