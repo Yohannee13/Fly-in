@@ -3,7 +3,10 @@
 import re
 
 from errors import ParseError
-from models import Connection, Zone
+from models import Connection, Zone, ZoneType
+
+
+ZONE_KEYWORDS = ("hub", "start_hub", "end_hub")
 
 
 class MapParser:
@@ -66,3 +69,36 @@ class MapParser:
                 raise self._error(f"duplicated metadata key: '{key}'")
             data[key] = value
         return data
+
+        def _parse_zone(self, keyword: str, rest: str) -> None:
+        """Read '<name> <x> <y> [metadata]' and register the zone."""
+        parts = rest.split(maxsplit=3)
+        if len(parts) < 3:
+            raise self._error(f"expected '{keyword}: <name> <x> <y>'")
+        name, x, y = parts[:3]
+        if "-" in name:
+            raise self._error(f"zone name '{name}' contains a dash")
+        if name in self._zones:
+            raise self._error(f"zone '{name}' is defined twice")
+        column, row = self._integer(x, "x"), self._integer(y, "y")
+        data = self._metadata(parts[3] if len(parts) == 4 else "",
+            ("zone", "color", "max_drones"))
+        kind = data.get("zone", "normal")
+        try:
+            zone_type = ZoneType(kind)
+        except ValueError as err:
+            raise self._error(f"invalid zone type '{kind}'") from error
+        capacity: int | None = None
+        if keyword == "hub":
+            capacity = self._positive(data.get("max_drones", "1"),
+                "max_drones")
+        zone = Zone(name, column, row, zone_type, data.get("color"), capacity)
+        if keyword == "start_hub":
+            if self._start is not None:
+                raise self._error(f"start hub '{name}' is defined twice")
+            self._start = zone
+        if keyword == "end_hub":
+            if self._end is not None:
+                raise self._error(f"end hub '{name}' is defined twice")
+            self._start = zone
+        self._zones = zone
